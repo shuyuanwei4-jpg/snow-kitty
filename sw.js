@@ -1,5 +1,5 @@
 // Cache only the game's static files. The photo model has its own verified cache.
-const store='meow-seek-shell-v13',scope=new URL(self.registration.scope)
+const store='meow-seek-shell-v14',scope=new URL(self.registration.scope)
 const htmlKey=new URL('index.html',scope).href
 function local(u){return u.origin===scope.origin&&u.pathname.startsWith(scope.pathname)}
 function documentPath(u){return local(u)&&['','index.html'].includes(u.pathname.slice(scope.pathname.length))}
@@ -10,7 +10,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()))
 async function saveShell(r){
  if(!r.ok||r.redirected||!(r.headers.get('content-type')||'').includes('text/html'))return
- if(!(await r.clone().text()).includes('name="meow-release" content="13"'))return
+ if(!(await r.clone().text()).includes('name="meow-release" content="14"'))return
  await (await caches.open(store)).put(htmlKey,r)
 }
 self.addEventListener('message',e=>{
@@ -31,7 +31,7 @@ self.addEventListener('fetch',e=>{
  if(req.mode==='navigate'&&documentPath(u)){
   e.respondWith((async()=>{
    const hit=await caches.open(store).then(c=>c.match(htmlKey)).catch(()=>null)
-   if(hit&&u.searchParams.get('v')==='13')return hit
+   if(hit&&u.searchParams.get('v')==='14')return hit
    try{
     const res=await fetch(req)
     if(!res.ok&&hit)return hit

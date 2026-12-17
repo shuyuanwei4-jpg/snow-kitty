@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="meow-release" content="13">
+<meta name="meow-release" content="14">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0a4fc2">
 <title>喵喵藏藏</title>
@@ -3377,7 +3377,7 @@ function bootAwards(){
  bind('trophies',()=>badges())
 }
 // Store best cat counts, so old saves and replays share one scoring rule.
-const iqFor=count=>count*25
+const iqFor=count=>count*30
 const totalIQ=()=>Object.values(P.iqBest).reduce((sum,count)=>sum+iqFor(count),0)
 const albumSize=()=>Object.values(P.stickers).filter(Boolean).length
 function trophyData(){
