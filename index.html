@@ -3065,8 +3065,9 @@ function maskWorker(){
   finally{for(const url of urls)URL.revokeObjectURL(url)}
  }
 }
-let matteDownload
+let matteDownload,matteProgress
 function loadMatte(progress){
+ matteProgress=progress
  if(!matteDownload){
   const url=new URL('matte/cut-v1.bin',document.baseURI).href
   matteDownload=(async()=>{
@@ -3077,19 +3078,33 @@ function loadMatte(progress){
    let cached=await cache?.match(url).catch(()=>null),bin
    if(cached)bin=await cached.arrayBuffer()
    else{
-    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),120000)
-    try{
-     const res=await fetch(url,{signal:ctrl.signal,credentials:'omit'})
-     if(!res.ok)throw Error('No matte')
-     const reader=res.body.getReader(),chunks=[]
-     let size=0
-     for(;;){
-      const {done,value}=await reader.read()
-      if(done)break
-      chunks.push(value);size+=value.length;progress(Math.min(94,Math.floor(size/7180824*94)))
-     }
-     bin=await new Blob(chunks).arrayBuffer()
-    }finally{clearTimeout(timer)}
+    const pieces=[]
+    let size=0
+    for(let attempt=0;attempt<2;attempt++){
+     const ctrl=new AbortController()
+     let timer
+     const watchdog=()=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),35000)}
+     watchdog()
+     try{
+      const headers=size?{Range:'bytes='+size+'-'}:{}
+      const res=await fetch(url,{headers,signal:ctrl.signal,credentials:'omit',cache:attempt?'reload':'default'})
+      if(!res.ok)throw Error('No matte')
+      if(res.status!==206){size=0;pieces.length=0}
+      const reader=res.body.getReader()
+      for(;;){
+       const {done,value}=await reader.read()
+       if(done)break
+       watchdog();pieces.push(value);size+=value.length
+       matteProgress?.(Math.min(94,Math.floor(size/7180824*94)))
+      }
+      if(size!==7180824)throw Error('Incomplete model')
+      bin=await new Blob(pieces).arrayBuffer()
+      break
+     }catch(err){
+      if(attempt)throw err
+      await new Promise(resolve=>setTimeout(resolve,500))
+     }finally{clearTimeout(timer)}
+    }
    }
    const digest=await crypto.subtle.digest('SHA-256',bin)
    if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!==hash){
@@ -3103,7 +3118,8 @@ function loadMatte(progress){
 }
 async function autoCut(img,progress,signal){
  if(!window.DecompressionStream||!window.Worker||!window.WebAssembly)throw Error('Simple mode')
- const bin=await loadMatte(progress)
+ signal.addEventListener('abort',()=>{if(matteProgress===progress)matteProgress=null},{once:true})
+ const bin=await loadMatte(progress).finally(()=>{if(matteProgress===progress)matteProgress=null})
  if(signal.aborted)return
  progress(96)
  const a=chip(320),c=a.getContext('2d')
@@ -3114,7 +3130,7 @@ async function autoCut(img,progress,signal){
   worker=new Worker(url)
   const alpha=await new Promise((resolve,reject)=>{
    signal.addEventListener('abort',()=>reject(Error('Cancel')),{once:true})
-   timeout=setTimeout(()=>reject(Error('Too slow')),20000)
+   timeout=setTimeout(()=>reject(Error('Too slow')),35000)
    worker.onmessage=e=>e.data.alpha?resolve(e.data.alpha):reject(Error(e.data.error))
    worker.onerror=e=>{e.preventDefault();reject(Error('No worker'))}
    const pixels=c.getImageData(0,0,320,320).data
@@ -3255,7 +3271,7 @@ async function photoEditor(file,id,back,finish){
  const handle=chip(s),ink=handle.getContext('2d',{willReadFrequently:true}),ctx=view.getContext('2d',{willReadFrequently:true}),overrides=chip(s),brush=overrides.getContext('2d',{willReadFrequently:true})
  const control=(x,a,b)=>Math.max(a,Math.min(b,x))
  const head=catFocus(src)
- let start=head||{x:w/2,y:h*.45,d:Math.min(w,h)*1.08},pose={...start},tool=0,auto=null,manual=false,adjusted=false
+ let start=head||{x:w/2,y:h*.45,d:Math.min(w,h)*1.08},pose={...start},tool=0,auto=null,manual=false,adjusted=false,retry=false
  let stroke=null,pinch=null,history=[],pointers=new Map()
  const transparent=src.getContext('2d').getImageData(0,0,w,h).data
  let clear=0
@@ -3286,8 +3302,8 @@ async function photoEditor(file,id,back,finish){
   for(let i=0;i<bits.data.length;i+=4)bits.data[i+3]=bits.data[i+3]*(1-bits.data[i]/255)
   ink.putImageData(bits,0,0)
   ctx.globalCompositeOperation='destination-in';ctx.drawImage(handle,0,0);ctx.globalCompositeOperation='source-over'
-  frame.disabled=!auto
-  frame.textContent=auto&&!manual?L('猫脸相框','Cat frame'):L('自动抠图','Auto cut')
+  frame.disabled=!auto&&!retry
+  frame.textContent=retry?L('重试抠图','Retry cut'):auto&&!manual?L('猫脸相框','Cat frame'):L('自动抠图','Auto cut')
   undo.disabled=!history.length
  }
  function remember(){
@@ -3307,7 +3323,7 @@ async function photoEditor(file,id,back,finish){
   for(const t of document.querySelectorAll('[data-tool]'))t.setAttribute('aria-pressed',n===+t.dataset.tool)
  }
  for(const t of document.querySelectorAll('[data-tool]'))t.onclick=()=>select(+t.dataset.tool)
- frame.onclick=()=>{remember();manual=!manual;draw()}
+ frame.onclick=()=>{if(retry){cut();return}remember();manual=!manual;draw()}
  function move(next){
   const tmp=chip(s),k=pose.d/next.d
   tmp.getContext('2d').drawImage(overrides,0,0)
@@ -3359,6 +3375,8 @@ async function photoEditor(file,id,back,finish){
  const go=confirm.firstChild.textContent
  confirm.disabled=false
  confirm.firstChild.textContent=replacing?L('替换为相框照','Replace with frame'):L('先用相框开跳','Dance with frame')
+ async function cut(){
+ retry=false;scanning.hidden=false;frame.disabled=true
  status.textContent=L('自动抠图中…','Cutting out…')
  try{
   let result
@@ -3376,8 +3394,11 @@ async function photoEditor(file,id,back,finish){
  }catch{
   if(signal.aborted)return
   status.textContent=L('已用猫脸相框，可拖动或缩放','Cat frame · Drag or zoom')
-  log('photo_frame')
+  retry=!!(window.DecompressionStream&&window.Worker&&window.WebAssembly)
+  draw();log('photo_frame')
  }finally{scanning.hidden=true}
+ }
+ await cut()
 }
 
 const movesCN=['指天','捂脸','跑步机','开合跳','风车手','人浪','机器人','踢腿','拍拍爪','甩头','滑板','猫猫拳']
