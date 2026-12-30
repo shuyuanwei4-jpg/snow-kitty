@@ -1,0 +1,13 @@
+{
+  "name": "Mewmino",
+  "short_name": "Mewmino",
+  "description": "Find the cats. Solve the puzzle. Start the party!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0a4fc2",
+  "background_color": "#0a4fc2",
+  "icons": [
+    {"src": "./mewmino-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

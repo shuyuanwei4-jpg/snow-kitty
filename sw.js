@@ -1,16 +1,20 @@
 // Cache only the game's static files. The photo model has its own verified cache.
-const store='meow-seek-shell-v22',scope=new URL(self.registration.scope)
+const store='meow-seek-shell-v23',scope=new URL(self.registration.scope)
 const htmlKey=new URL('index.html',scope).href
 function local(u){return u.origin===scope.origin&&u.pathname.startsWith(scope.pathname)}
 function documentPath(u){return local(u)&&['','index.html'].includes(u.pathname.slice(scope.pathname.length))}
-self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const cache=await caches.open(store)
+ await Promise.allSettled(['mewmino-512.png','packs12/mewmino.png','manifest.webmanifest'].map(file=>cache.add(new URL(file,scope))))
+ await self.skipWaiting()
+})()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('meow-seek-shell-v')&&key!==store)await caches.delete(key)
  await self.clients.claim()
 })()))
 async function saveShell(r){
  if(!r.ok||r.redirected||!(r.headers.get('content-type')||'').includes('text/html'))return
- if(!(await r.clone().text()).includes('name="meow-release" content="22"'))return
+ if(!(await r.clone().text()).includes('name="meow-release" content="23"'))return
  await (await caches.open(store)).put(htmlKey,r)
 }
 self.addEventListener('message',e=>{
@@ -31,7 +35,7 @@ self.addEventListener('fetch',e=>{
  if(req.mode==='navigate'&&documentPath(u)){
   e.respondWith((async()=>{
    const hit=await caches.open(store).then(c=>c.match(htmlKey)).catch(()=>null)
-   if(hit&&u.searchParams.get('v')==='22')return hit
+   if(hit&&u.searchParams.get('v')==='23')return hit
    try{
     const res=await fetch(req)
     if(!res.ok&&hit)return hit
@@ -41,7 +45,7 @@ self.addEventListener('fetch',e=>{
   })())
   return
  }
- if(!/^(mobile\.webp|village\.webp|packs12\/[\w.-]+)$/.test(name))return
+ if(!/^(mewmino-512\.png|manifest\.webmanifest|mobile\.webp|village\.webp|packs12\/[\w.-]+)$/.test(name))return
  if(u.search&&!(name==='packs12/zh.woff'&&u.search==='?v=22'))return
  e.respondWith((async()=>{
   const cache=await caches.open(store).catch(()=>null)
