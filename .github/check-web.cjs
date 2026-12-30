@@ -23,9 +23,26 @@ const run=async()=>{
     }
    })
    try{
+    if(lang==='zh'){
+     // Start the previous public build on the same origin and carry its save forward.
+     await p.goto(new URL('../prior/?lang=zh',root).href)
+     await p.locator('.tile[data-i="0"]').tap()
+     await p.locator('.tile[data-i="0"].marked').waitFor()
+     await p.screenshot({path:'screens/zh-prior-board.png'})
+     await p.locator('#home').tap()
+     await p.locator('#wordmark img').evaluate(i=>i.decode())
+     await p.waitForTimeout(400)
+     await p.screenshot({path:'screens/zh-prior-menu.png'})
+    }
     await p.goto(root+'?lang='+lang)
     assert((await p.title()).includes('Mewmino'))
     assert.equal(await p.locator('.tile').count(),25)
+    if(lang==='zh'){
+     await p.locator('.tile[data-i="0"].marked').waitFor()
+     await p.locator('.tile[data-i="0"]').tap()
+     await p.locator('.tile[data-i="0"].open').waitFor()
+     console.log('PASS previous web release to current save')
+    }
     await p.evaluate(async()=>{
      const manifest=await (await fetch(document.querySelector('[rel="manifest"]').href)).json()
      if(manifest.name!=='Mewmino')throw Error('App title')

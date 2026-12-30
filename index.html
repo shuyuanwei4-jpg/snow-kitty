@@ -5126,7 +5126,7 @@ function promo(type,name){
  return new Promise(resolve=>{
  let rv=type==='reward',duration=rv?8000:7000,unlock=3000
  const ad=el('ad')
- ad.innerHTML=`<div class="adTag">${L("广告","Ad")}</div><div id="skipDelay">3</div><button hidden disabled id="skip" aria-label="${L("关闭广告","Close ad")}">×</button><div class="spot"><div class="lines"></div><div class="story">${im('gift')}${im('cat2')}${im('cat0')}${im('cat1')}</div><strong>${L('喵喵藏藏','Meow & Seek')}</strong><span>${L(L("每日挑战","Daily puzzle"),'Daily puzzle')} ${cost('+'+dailyPay)}</span></div><div class="seconds"></div><div class="bar"></div>`
+ ad.innerHTML=`<div class="adTag">${L("广告","Ad")}</div><div id="skipDelay">3</div><button hidden disabled id="skip" aria-label="${L("关闭广告","Close ad")}">×</button><div class="spot"><div class="lines"></div><div class="story">${im('gift')}${im('cat2')}${im('cat0')}${im('cat1')}</div><strong>Mewmino</strong><span>${L("每日挑战","Daily puzzle")} ${cost('+'+dailyPay)}</span></div><div class="seconds"></div><div class="bar"></div>`
  log('ad_open',{type,nameOfAd:name,local:true});ad.hidden=false
  let elapsed=0,t=performance.now(),frame
  const finish=out=>{cancelAnimationFrame(frame);ad.innerHTML='';ad.hidden=true;resolve(out)}

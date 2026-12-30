@@ -13,6 +13,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 03b0d13d1713a9488cb0bd89ee31d697eb6156df
+          path: prior
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -22,6 +27,8 @@ jobs:
           mkdir -p /tmp/web/snow-kitty
           cp index.html sw.js manifest.webmanifest mewmino-512.png *.webp /tmp/web/snow-kitty/
           cp -R packs12 /tmp/web/snow-kitty/
+          mkdir -p /tmp/web/prior
+          cp -R prior/{index.html,sw.js,packs12,*.webp} /tmp/web/prior/
           python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/web >/tmp/web-test.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
