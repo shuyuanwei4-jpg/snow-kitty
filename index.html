@@ -979,7 +979,7 @@ html:lang(zh) #menuCup span{font-size:7em}
 #delivery .scene{width:100em;height:200em;position:relative;isolation:isolate}
 #delivery .giftText{position:absolute;left:3%;right:3%;text-align:center;margin:0;line-height:1.25;color:#ffeb60;font-weight:900;paint-order:stroke fill;-webkit-text-stroke:.12em #823811;text-shadow:0 .08em #783112}
 #delivery .heading{top:13.2%;font-size:10em;animation:giftPop .57s both}
-#delivery .stars{position:absolute;top:18%;width:6%;left:10%;animation:giftFloat 1.6s ease-in-out infinite}
+#delivery .stars{position:absolute;top:14.8%;width:6%;left:10%;animation:giftFloat 1.6s ease-in-out infinite}
 #delivery .stars.right{left:84%;animation-delay:-.6s}
 #delivery .giver{position:absolute;inset:0;animation:giftFloat 2s ease-in-out infinite}
 #delivery .kitten{position:absolute;top:26%;width:41%;height:42em;object-fit:contain;left:29.5%;filter:drop-shadow(0 0 .5em white) drop-shadow(0 0 2em #fff8);animation:giftPop .56s both}
@@ -5223,6 +5223,17 @@ function presentGift(name,id,grant){
   <button class="collect" id="takeGift" disabled>${L('收入囊中','Collect')}</button></div>`
  dialog.querySelector('.giftName').textContent=label
  dialog.querySelector('.amount').textContent=count
+ const art=dialog.querySelector('.parcel>span>img')
+ if(art){
+  const key=artNames.get(art.getAttribute('src'))
+  if(['coin','heart','lamp'].includes(key)){
+   const hd=new Image()
+   hd.onload=()=>{if(art.isConnected)art.src=hd.src}
+   hd.src=webPacks+'prize_'+key+'.png'
+  }else if(/^hat\d+$/.test(key)){
+   largePicture(art).then(pic=>{if(pic!==art&&art.isConnected)art.src=pic.src})
+  }
+ }
  const cat=dialog.querySelector('.kitten')
  cat.onerror=()=>{cat.onerror=null;cat.src=A('cat2')}
  dialog.querySelectorAll('.pawL,.pawR').forEach(p=>p.onerror=()=>{p.hidden=true})
