@@ -1,7 +1,7 @@
 name: Web game check
 on:
   push:
-    branches: [main, update/mewmino-web23]
+    branches: [main, update/mewmino-web24]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 03b0d13d1713a9488cb0bd89ee31d697eb6156df
+          ref: f2d512dfc04ebf9edf79f9b6fe6bc25fa8a6693d
           path: prior
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -23,6 +23,7 @@ jobs:
           node-version: 22
       - name: Launch web build with a Pages-style path
         run: |
+          sudo apt-get install -q -y fonts-wqy-zenhei || (sudo apt-get update -qq && sudo apt-get install -q -y fonts-wqy-zenhei)
           npm install --no-save --ignore-scripts playwright-core@1.55.0
           mkdir -p /tmp/web/snow-kitty
           cp index.html sw.js manifest.webmanifest mewmino-512.png *.webp /tmp/web/snow-kitty/

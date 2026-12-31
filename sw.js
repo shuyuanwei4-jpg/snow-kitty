@@ -1,11 +1,12 @@
 // Cache only the game's static files. The photo model has its own verified cache.
-const store='meow-seek-shell-v23',scope=new URL(self.registration.scope)
+const store='meow-seek-shell-v24',scope=new URL(self.registration.scope)
 const htmlKey=new URL('index.html',scope).href
 function local(u){return u.origin===scope.origin&&u.pathname.startsWith(scope.pathname)}
 function documentPath(u){return local(u)&&['','index.html'].includes(u.pathname.slice(scope.pathname.length))}
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(store)
- await Promise.allSettled(['mewmino-512.png','packs12/mewmino.png','manifest.webmanifest'].map(file=>cache.add(new URL(file,scope))))
+ const warm=['mewmino-512.png','packs12/mewmino.png','manifest.webmanifest','packs12/prize_kitten.webp','packs12/prize_paw.webp','packs12/ui_prize_in.wav','packs12/ui_prize_cat.wav']
+ await Promise.allSettled(warm.map(file=>cache.add(new URL(file,scope))))
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
@@ -14,7 +15,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()))
 async function saveShell(r){
  if(!r.ok||r.redirected||!(r.headers.get('content-type')||'').includes('text/html'))return
- if(!(await r.clone().text()).includes('name="meow-release" content="23"'))return
+ if(!(await r.clone().text()).includes('name="meow-release" content="24"'))return
  await (await caches.open(store)).put(htmlKey,r)
 }
 self.addEventListener('message',e=>{
@@ -35,7 +36,7 @@ self.addEventListener('fetch',e=>{
  if(req.mode==='navigate'&&documentPath(u)){
   e.respondWith((async()=>{
    const hit=await caches.open(store).then(c=>c.match(htmlKey)).catch(()=>null)
-   if(hit&&u.searchParams.get('v')==='23')return hit
+   if(hit&&u.searchParams.get('v')==='24')return hit
    try{
     const res=await fetch(req)
     if(!res.ok&&hit)return hit
